@@ -16,45 +16,42 @@ FoamFile
 
 dimensions      [0 1 -1 0 0 0 0];
 
-internalField   uniform (-65 0 0);
+internalField   uniform (-14.5 0 0);
 
 boundaryField
 {
     inlet
     {
-        type        fixedValue;
-        value       uniform (-65 0 0);
+        type            fixedValue;
+        value           uniform (-14.5 0 0);
     }
 
     outlet
     {
-        type        pressureInletOutletVelocity;
-        value       uniform (-65 0 0);
+        type            pressureInletOutletVelocity;
+        value           uniform (-14.5 0 0);
     }
 
     ground
     {
-        type        movingWallVelocity;
-        value       uniform (0 0 0);
+        type            noSlip;
     }
 
     farfield
     {
-        type        symmetry;
-        value       uniform (0 0 0);
+        type            symmetry;
     }
 
     "(panel|support)"
     {
-        type        movingWallVelocity;
-        value       uniform (0 0 0);
+        type            noSlip;
     }
 
     defaultFaces
     {
-        type        slip;
-        value       uniform (0 0 0);
+        type            slip;
     }
 }
+
 
 // ************************************************************************* //

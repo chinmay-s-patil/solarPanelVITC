@@ -3,4 +3,3 @@ cd "${0%/*}" || exit
 . ${WM_PROJECT_DIR:?}/bin/tools/CleanFunctions
 
 cleanCase0
-rm -rf constant/triSurface run_params.json validation_summary.csv

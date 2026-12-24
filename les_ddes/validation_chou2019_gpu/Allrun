@@ -3,7 +3,6 @@ cd "${0%/*}" || exit
 . ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
 
 restore0Dir
-python3 ../validation_chou2019/prepare_validation.py --case-dir .
 
 env -i HOME="$HOME" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     sh -c '. /usr/lib/openfoam/openfoam2412/etc/bashrc && . $WM_PROJECT_DIR/bin/tools/RunFunctions && \
@@ -12,4 +11,3 @@ env -i HOME="$HOME" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbi
     runApplication reconstructParMesh -constant && rm -rf processor*'
 
 runApplication $(getApplication) -pool fixedSizeMemoryPool -poolSize 3
-python3 ../validation_chou2019/extract_validation_coeffs.py --case-dir .

@@ -1,12 +1,11 @@
 # OpenFOAM generated meshes, fields, and logs
 **/constant/polyMesh/
-**/constant/triSurface/
+les_ddes/level2/constant/triSurface/
 **/processor*/
 **/postProcessing/
 **/log.*
 *.foam
 a.foam
-run_params.json
 
 # OpenFOAM time directories (keep 0/ in level2 and 0.orig/ in validation cases)
 [0-9]*.[0-9]*/

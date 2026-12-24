@@ -3,7 +3,6 @@ cd "${0%/*}" || exit
 . ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
 
 restore0Dir
-python3 ./prepare_validation.py --case-dir .
 
 runApplication blockMesh
 runApplication decomposePar
@@ -15,5 +14,3 @@ rm -rf processor*
 runApplication -s snapped decomposePar -force
 runParallel $(getApplication)
 runApplication reconstructPar -latestTime
-
-python3 ./extract_validation_coeffs.py --case-dir .

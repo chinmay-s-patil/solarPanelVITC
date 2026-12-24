@@ -65,6 +65,26 @@ functions
         writeInterval   1;
     }
 
+    panelCoeffs
+    {
+        type            forceCoeffs;
+        libs            ("libforces.so");
+        patches         (panel);
+        p               p;
+        U               U;
+        rho             rhoInf;
+        rhoInf          1.225;
+        CofR            (0 0 0);
+        liftDir         (0 1 0);
+        dragDir         (-1 0 0);
+        pitchAxis       (0 0 1);
+        magUInf         14.5;
+        lRef            0.60;
+        Aref            0.72;
+        writeControl    timeStep;
+        writeInterval   1;
+    }
+
     fieldAverage
     {
         type            fieldAverage;
