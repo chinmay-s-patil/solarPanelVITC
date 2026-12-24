@@ -1,69 +1,19 @@
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+#!/bin/sh
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
 
-les_ddes_root="$(cd .. && pwd)"
-ref_case="$les_ddes_root/level2"
-nprocs="${NPROCS:-8}"
-velocity="${WIND_SPEED:-14.5}"
-tilt="${TILT_DEG:-20}"
-yaw="${YAW_DEG:-0}"
+restore0Dir
+python3 ./prepare_validation.py --case-dir .
 
-rm -rf 0 constant system postProcessing processor* log.* run_params.json validation_summary.csv
-find . -maxdepth 1 -mindepth 1 -type d -regextype posix-extended \
-    -regex './[0-9]+(\.[0-9]+)?' -exec rm -rf {} +
+runApplication blockMesh
+runApplication decomposePar
+runParallel snappyHexMesh -overwrite
+runParallel checkMesh
+runApplication reconstructParMesh -constant
+rm -rf processor*
 
-mkdir -p constant
-cp -r "$ref_case/0" "$ref_case/system" .
-cp "$ref_case/constant/transportProperties" "$ref_case/constant/turbulenceProperties" constant/
-sed -i "s/numberOfSubdomains[[:space:]]\+[0-9]\+;/numberOfSubdomains  ${nprocs};/" system/decomposeParDict
-
-python3 ./prepare_validation.py \
-    --case-dir . \
-    --velocity "$velocity" \
-    --tilt "$tilt" \
-    --yaw "$yaw"
-
-run_cpu_of() {
-    local cmd="$1"
-    if [[ -f /usr/lib/openfoam/openfoam2412/etc/bashrc ]]; then
-        env -i HOME="$HOME" USER="${USER:-}" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
-            bash --norc --noprofile -c "source /usr/lib/openfoam/openfoam2412/etc/bashrc && set -o pipefail && $cmd"
-    else
-        bash -c "$cmd"
-    fi
-}
-
-echo "=== [Chou2019 / level2] blockMesh ==="
-run_cpu_of "blockMesh > log.blockMesh 2>&1"
-
-if [[ "$nprocs" -gt 1 ]]; then
-    echo "=== [Chou2019 / level2] decomposePar ($nprocs ranks) ==="
-    run_cpu_of "decomposePar -force > log.decomposePar 2>&1"
-
-    echo "=== [Chou2019 / level2] snappyHexMesh ($nprocs ranks) ==="
-    run_cpu_of "mpirun -np $nprocs snappyHexMesh -parallel -overwrite > log.snappyHexMesh 2>&1"
-
-    echo "=== [Chou2019 / level2] checkMesh ($nprocs ranks) ==="
-    run_cpu_of "mpirun -np $nprocs checkMesh -parallel > log.checkMesh 2>&1"
-
-    if [[ "${SPUMA_SERIAL_SOLVE:-0}" == "1" ]]; then
-        echo "=== [Chou2019 / level2] reconstructParMesh for single-GPU SPUMA solve ==="
-        run_cpu_of "reconstructParMesh -constant > log.reconstructParMesh 2>&1 && rm -rf processor*"
-    fi
-else
-    run_cpu_of "snappyHexMesh -overwrite > log.snappyHexMesh 2>&1"
-    run_cpu_of "checkMesh > log.checkMesh 2>&1"
-fi
-
-if [[ "$nprocs" -gt 1 && "${SPUMA_SERIAL_SOLVE:-0}" != "1" ]]; then
-    echo "=== [Chou2019 / level2] pimpleFoam ($nprocs CPU ranks) ==="
-    mpirun -np "$nprocs" pimpleFoam -parallel > log.pimpleFoam 2>&1
-    echo "=== [Chou2019 / level2] reconstructParMesh & reconstructPar ==="
-    run_cpu_of "reconstructParMesh -constant > log.reconstructParMesh 2>&1 && reconstructPar -latestTime > log.reconstructPar 2>&1"
-else
-    echo "=== [Chou2019 / level2] pimpleFoam (single-GPU / serial) ==="
-    pimpleFoam ${SPUMA_POOL_ARGS:-} > log.pimpleFoam 2>&1
-fi
+runApplication -s snapped decomposePar -force
+runParallel $(getApplication)
+runApplication reconstructPar -latestTime
 
 python3 ./extract_validation_coeffs.py --case-dir .

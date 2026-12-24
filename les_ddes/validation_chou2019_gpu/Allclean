@@ -1,7 +1,6 @@
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+#!/bin/sh
+cd "${0%/*}" || exit
+. ${WM_PROJECT_DIR:?}/bin/tools/CleanFunctions
 
-rm -rf 0 constant system postProcessing processor* log.* run_params.json validation_summary.csv
-find . -maxdepth 1 -mindepth 1 -type d -regextype posix-extended \
-    -regex './[0-9]+(\.[0-9]+)?' -exec rm -rf {} +
+cleanCase0
+rm -rf constant/triSurface run_params.json validation_summary.csv
