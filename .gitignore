@@ -15,12 +15,8 @@ run_params.json
 **/[1-9][0-9]*/
 
 # Generated validation case directories & large local PDF
-les_ddes/validation_chou2019/0/
-les_ddes/validation_chou2019/constant/
-les_ddes/validation_chou2019/system/
-les_ddes/validation_chou2019_gpu/0/
-les_ddes/validation_chou2019_gpu/constant/
-les_ddes/validation_chou2019_gpu/system/
+les_ddes/validation_chou2019
+les_ddes/validation_chou2019_gpu/
 **/chou2019.pdf
 
 # Python cache
