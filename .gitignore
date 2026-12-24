@@ -1,0 +1,28 @@
+# OpenFOAM generated meshes, fields, and logs
+**/constant/polyMesh/
+**/constant/triSurface/
+**/processor*/
+**/postProcessing/
+**/log.*
+*.foam
+a.foam
+run_params.json
+
+# OpenFOAM time directories (keep 0/)
+[0-9]*.[0-9]*/
+**/[0-9]*.[0-9]*/
+[1-9][0-9]*/
+**/[1-9][0-9]*/
+
+# Generated validation case directories & large local PDF
+les_ddes/validation_chou2019/0/
+les_ddes/validation_chou2019/constant/
+les_ddes/validation_chou2019/system/
+les_ddes/validation_chou2019_gpu/0/
+les_ddes/validation_chou2019_gpu/constant/
+les_ddes/validation_chou2019_gpu/system/
+**/chou2019.pdf
+
+# Python cache
+__pycache__/
+*.pyc

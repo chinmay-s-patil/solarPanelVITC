@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+les_ddes_root="$(cd .. && pwd)"
+ref_case="$les_ddes_root/level2"
+val_scripts="$les_ddes_root/validation_chou2019"
+nprocs="${NPROCS:-8}"
+velocity="${WIND_SPEED:-14.5}"
+tilt="${TILT_DEG:-20}"
+yaw="${YAW_DEG:-0}"
+pool_args="${SPUMA_POOL_ARGS:--pool fixedSizeMemoryPool -poolSize 3}"
+
+if ! command -v pimpleFoam >/dev/null 2>&1; then
+    echo "pimpleFoam not found. Run 'spuma' (source ~/spuma/etc/bashrc) first." >&2
+    exit 1
+fi
+if [[ "$(command -v pimpleFoam)" == /usr/lib/openfoam/* ]]; then
+    echo "Warning: pimpleFoam points to CPU openfoam2412, not SPUMA. Run 'spuma' first for GPU execution." >&2
+    exit 1
+fi
+
+rm -rf 0 constant system postProcessing processor* log.* run_params.json validation_summary.csv
+find . -maxdepth 1 -mindepth 1 -type d -regextype posix-extended \
+    -regex './[0-9]+(\.[0-9]+)?' -exec rm -rf {} +
+
+mkdir -p constant
+cp -r "$ref_case/0" "$ref_case/system" .
+cp "$ref_case/constant/transportProperties" "$ref_case/constant/turbulenceProperties" constant/
+sed -i "s/numberOfSubdomains[[:space:]]\+[0-9]\+;/numberOfSubdomains  ${nprocs};/" system/decomposeParDict
+
+# GPU-friendly linear solvers for SPUMA (avoids GAMG/GaussSeidel Unified Memory thrashing)
+cat > system/fvSolution <<'EOF'
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2412                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    p
+    {
+        solver          PCG;
+        preconditioner  diagonal;
+        tolerance       1e-6;
+        relTol          0.01;
+        maxIter         500;
+    }
+
+    pFinal
+    {
+        $p;
+        relTol          0;
+    }
+
+    "(U|k|omega)"
+    {
+        solver          PBiCGStab;
+        preconditioner  diagonal;
+        tolerance       1e-7;
+        relTol          0.1;
+        maxIter         100;
+    }
+
+    "(U|k|omega)Final"
+    {
+        $U;
+        relTol          0;
+    }
+}
+
+PIMPLE
+{
+    nOuterCorrectors        2;
+    nCorrectors             2;
+    nNonOrthogonalCorrectors 1;
+    pRefCell                0;
+    pRefValue               0;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+}
+
+
+// ************************************************************************* //
+EOF
+
+python3 "$val_scripts/prepare_validation.py" \
+    --case-dir . \
+    --velocity "$velocity" \
+    --tilt "$tilt" \
+    --yaw "$yaw"
+
+run_cpu_of() {
+    local cmd="$1"
+    if [[ -f /usr/lib/openfoam/openfoam2412/etc/bashrc ]]; then
+        env -i HOME="$HOME" USER="${USER:-}" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            bash --norc --noprofile -c "source /usr/lib/openfoam/openfoam2412/etc/bashrc && set -o pipefail && $cmd"
+    else
+        bash -c "$cmd"
+    fi
+}
+
+echo "=== [Chou2019 GPU / level2] CPU meshing ($nprocs cores) ==="
+run_cpu_of "blockMesh > log.blockMesh 2>&1"
+run_cpu_of "decomposePar -force > log.decomposePar 2>&1"
+run_cpu_of "mpirun -np $nprocs snappyHexMesh -parallel -overwrite > log.snappyHexMesh 2>&1"
+run_cpu_of "mpirun -np $nprocs checkMesh -parallel > log.checkMesh 2>&1"
+run_cpu_of "reconstructParMesh -constant > log.reconstructParMesh 2>&1 && rm -rf processor*"
+
+echo "=== [Chou2019 GPU / level2] SPUMA GPU solve ($pool_args) ==="
+pimpleFoam $pool_args > log.pimpleFoam 2>&1
+
+python3 "$val_scripts/extract_validation_coeffs.py" --case-dir .

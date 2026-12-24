@@ -1,0 +1,12 @@
+{
+  "reference": "Chou, Chung & Yang (2019), Applied Sciences 9(8):1594, DOI: 10.3390/app9081594",
+  "panel_chord_m": 0.60,
+  "panel_span_m": 1.20,
+  "panel_thickness_m": 0.03,
+  "support_diameter_m": 0.03,
+  "lower_edge_clearance_m": 0.03,
+  "panel_support_overlap_m": 0.003,
+  "default_velocity_m_s": 14.5,
+  "default_tilt_deg": 20.0,
+  "default_yaw_deg": 0.0
+}
