@@ -1,21 +1,16 @@
 # OpenFOAM generated meshes, fields, and logs
 **/constant/polyMesh/
-les_ddes/level2/constant/triSurface/
 **/processor*/
 **/postProcessing/
 **/log.*
 *.foam
-a.foam
 
-# OpenFOAM time directories (keep 0/ in level2 and 0.orig/ in validation cases)
+# OpenFOAM time directories (preserves 0/ and 0.orig/)
 [0-9]*.[0-9]*/
 **/[0-9]*.[0-9]*/
 [1-9][0-9]*/
 **/[1-9][0-9]*/
-les_ddes/validation_chou2019/0/
-les_ddes/validation_chou2019_gpu/0/
 
-# Large local PDF & Python cache
-**/chou2019.pdf
+# Python cache
 __pycache__/
 *.pyc
